@@ -59,4 +59,5 @@ for file in presets:
     eq=json.loads(file.read_text())['output']['equalizer#0']
     assert len(eq['left'])==len(eq['right'])==eq['num-bands']==10
 PY
+if (( EUID != 0 )); then bash tests/simulate.sh; fi
 echo 'FastOS profile checks passed.'
