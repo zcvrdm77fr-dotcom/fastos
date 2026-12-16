@@ -38,9 +38,17 @@ cp -a "$files/." "$root/"
 cp -a "$repo/live/." "$root/"
 # The installed system receives this clean tree only. No live sudo, autologin or service units.
 tar -C "$files" --owner=0 --group=0 -cf "$root/usr/share/fastos/desktop.tar" .
-cat "$profile/packages.x86_64" "$repo/packages/desktop" "$repo/packages/live" |
-    awk 'NF && !/^#/ && !seen[$0]++' > "$work/packages"
+# Keep rescue, firmware and accessibility tools. Skip the second installer,
+# cloud provisioning, VM integration agents and duplicate network clients.
+awk 'NR==FNR && /^(archinstall|clonezilla|cloud-init|darkhttpd|dhcpcd|hyperv|irssi|iwd|lftp|lynx|mc|open-vm-tools|partimage|qemu-guest-agent|virtualbox-guest-utils-nox|wvdial)$/ {next}
+     NF && !/^#/ && !seen[$0]++' "$profile/packages.x86_64" \
+     "$repo/packages/desktop" "$repo/packages/live" > "$work/packages"
 mv "$work/packages" "$profile/packages.x86_64"
+initrd=$root/etc/mkinitcpio.conf.d/archiso.conf
+if [[ -f $initrd ]]; then
+    sed -i -e 's/^COMPRESSION=.*/COMPRESSION="zstd"/' \
+           -e 's/^COMPRESSION_OPTIONS=.*/COMPRESSION_OPTIONS=(-5)/' "$initrd"
+fi
 
 cat >> "$profile/profiledef.sh" <<'PROFILE'
 iso_name='fastos'
@@ -56,12 +64,16 @@ for bin in "$root"/usr/local/bin/fastos*; do
     printf 'file_permissions["/usr/local/bin/%s"]="0:0:755"\n' "${bin##*/}" >> "$profile/profiledef.sh"
 done
 find "$profile/efiboot" "$profile/syslinux" -type f \( -name '*.conf' -o -name '*.cfg' \) \
-    -exec sed -i 's/Arch Linux install medium/FastOS Live/g;s/Arch Linux installer/FastOS Live/g' {} +
+    -exec sed -i -E 's/Arch Linux install medium/FastOS Live/g;s/Arch Linux installer/FastOS Live/g' {} +
+sed -i -E 's/^timeout[[:space:]]+[0-9]+[[:space:]]*$/timeout 3/I' "$profile/efiboot/loader/loader.conf"
+find "$profile/syslinux" -type f -name '*.cfg' \
+    -exec sed -i -E 's/^TIMEOUT[[:space:]]+[0-9]+[[:space:]]*$/TIMEOUT 30/I' {} +
 units=$root/etc/systemd/system
 wants=$units/multi-user.target.wants
 mkdir -p "$wants"
 rm -f "$units/getty@tty1.service.d/autologin.conf" "$root/etc/ssh/sshd_config.d/10-archiso.conf" \
       "$wants"/{sshd,iwd,systemd-networkd}.service "$units/dbus-org.freedesktop.network1.service" \
+      "$wants"/{hv_fcopy_daemon,hv_kvp_daemon,hv_vss_daemon,vboxservice,vmtoolsd,vmware-vmblock-fuse,qemu-guest-agent}.service \
       "$units/sockets.target.wants/systemd-networkd.socket" \
       "$units/network-online.target.wants/systemd-networkd-wait-online.service"
 ln -sfn /usr/lib/systemd/system/NetworkManager.service "$wants/NetworkManager.service"

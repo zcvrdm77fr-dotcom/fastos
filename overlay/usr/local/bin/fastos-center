@@ -8,7 +8,8 @@ import subprocess
 from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton, QVBoxLayout,
-                             QHBoxLayout, QStackedWidget, QButtonGroup, QMessageBox)
+                             QHBoxLayout, QStackedWidget, QButtonGroup, QMessageBox,
+                             QComboBox, QSpinBox, QLineEdit)
 
 LIVE = Path('/run/fastos-live').exists()
 THEME = """
@@ -24,6 +25,9 @@ QPushButton:hover, QPushButton:focus {border-color:#9c85f5; background:#25243a;}
 QPushButton:checked {background:#302750; color:#dddaff;}
 QPushButton#primary {background:#b4a1ff; color:#120c29;}
 QPushButton#primary:hover {background:#cec0ff;}
+QComboBox, QSpinBox, QLineEdit {background:#181a2b; border:1px solid #494566;
+                              padding:8px; border-radius:6px; color:#e4dcff;}
+QLineEdit {font:10pt "JetBrains Mono";}
 """
 
 def label(text, style='muted'):
@@ -57,6 +61,54 @@ def page(title, intro, actions, tip):
         parts.addWidget(button)
     parts.addStretch()
     parts.addWidget(label(tip))
+    return panel
+
+def performance():
+    panel=QWidget()
+    parts=QVBoxLayout(panel)
+    parts.setContentsMargins(18,0,0,0)
+    parts.setSpacing(11)
+    parts.addWidget(label('Pelin suorituskyky','title'))
+    parts.addWidget(label('Luo käynnistyskomento ja liitä se Steamissa pelin ominaisuuksiin. GameMode on mukana kaikissa valinnoissa.'))
+    row=QHBoxLayout()
+    mode=QComboBox()
+    mode.addItems(['Ruutuaika ja muistinkäyttö','Oma MangoHud-asetus','Ilman MangoHudia'])
+    mode.setAccessibleName('Suorituskykynäyttö')
+    limit=QSpinBox()
+    limit.setRange(9,999)
+    limit.setSpecialValueText('Ei FPS-rajaa')
+    limit.setSuffix(' FPS')
+    limit.setAccessibleName('FPS-raja')
+    row.addWidget(mode,2)
+    row.addWidget(limit,1)
+    parts.addLayout(row)
+    command=QLineEdit()
+    command.setReadOnly(True)
+    parts.addWidget(command)
+    copy=QPushButton()
+    copy.setObjectName('primary')
+    def update(*_):
+        overlay=mode.currentIndex()!=2
+        limit.setEnabled(overlay)
+        opts=['--stats','','--no-hud'][mode.currentIndex()]
+        cap=f'--fps {limit.value()}' if overlay and limit.value()>9 else ''
+        command.setText(' '.join(filter(None,['fastos game',opts,cap,'%command%'])))
+        copy.setText('Kopioi Steamin käynnistyskomento')
+    def save():
+        QApplication.clipboard().setText(command.text())
+        copy.setText('Kopioitu leikepöydälle')
+    mode.currentIndexChanged.connect(update)
+    limit.valueChanged.connect(update)
+    copy.clicked.connect(save)
+    update()
+    parts.addWidget(copy)
+    parts.addSpacing(6)
+    for caption,args in [('Näytä muistinkäyttö ja kuorma',[]),('Mittaa kuormaa 60 sekuntia',['60'])]:
+        button=QPushButton(caption)
+        button.clicked.connect(lambda checked=False,a=args: launch(terminal('fastos','perf',*a)))
+        parts.addWidget(button)
+    parts.addStretch()
+    parts.addWidget(label('Käynnistä mittaus ja vaihda peliin. Tulokset jäävät pääteikkunaan.'))
     return panel
 
 def resources():
@@ -93,6 +145,7 @@ def window():
                                 ('Asenna Steam · Intel',terminal('fastos','gaming','intel'))]),
             'Steam-asennus on käytettävissä levylle asennetussa FastOSissa.' if LIVE else
             'Steamin käynnistysvalinta GameModelle ja MangoHudille\nfastos game %command%')),
+        ('Suorituskyky',performance()),
         ('Ääni',page('Ääni ja kuulokkeet','Valitse äänen ulostulo alapalkin kaiutinkuvakkeesta. EasyEffectsissä voit vaihtaa taajuuskorjaimen esiasetusta.',
             [('Avaa EasyEffects',['easyeffects']),('Näytä äänilaitteet',terminal('wpctl','status')),
              ('Käynnistä äänipalvelut uudelleen',terminal('fastos','audio'))],

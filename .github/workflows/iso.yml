@@ -60,6 +60,21 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+      - name: Fetch previous successful main ISO for an optional comparison
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[benchmark]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ github.event.before }}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/iso.yml/runs?branch=main&status=success&head_sha=$PREVIOUS" \
+            --jq '.workflow_runs[0].id // empty') || exit 0
+          if [[ -n "$run" ]] && gh run download "$run" --pattern 'FastOS-x86_64-*' --dir baseline; then
+            sums=$(find baseline -name SHA256SUMS -print -quit)
+            if [[ -n "$sums" ]]; then
+              (cd "$(dirname "$sums")" && sha256sum --check SHA256SUMS)
+              echo "BASELINE=$(dirname "$sums")" >> "$GITHUB_ENV"
+            fi
+          fi
       - name: Boot the live desktop without a disk
         run: |
           sudo apt-get update -qq
@@ -68,7 +83,16 @@ jobs:
           if [[ -c /dev/kvm && ! -w /dev/kvm ]] && command -v setfacl >/dev/null; then
             sudo -n setfacl -m "u:$(id -un):rw" /dev/kvm || echo 'Using software emulation'
           fi
-          bash tests/boot.sh out/*.iso
+          if [[ -n ${BASELINE:-} && -w /dev/kvm ]]; then
+            export BOOT_RESULTS="$RUNNER_TEMP/boot-results"
+            for trial in 1 2 3; do
+              LABEL=previous bash tests/boot.sh "$BASELINE"/*.iso
+              LABEL=current bash tests/boot.sh out/*.iso
+            done
+            python3 tests/summary.py "$BOOT_RESULTS" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            bash tests/boot.sh out/*.iso
+          fi
       - name: Save VM screen on failure
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

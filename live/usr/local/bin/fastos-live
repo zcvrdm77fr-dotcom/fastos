@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 if ! id fastos >/dev/null 2>&1; then
-    useradd --create-home --shell /bin/bash --groups wheel fastos
+    useradd --create-home --shell /bin/bash --groups wheel,gamemode fastos
     passwd -d fastos
 fi
 passwd -l root

@@ -12,6 +12,7 @@ cp "$vars" "$scratch/vars.fd"
 touch "$log"
 args=(-accel tcg -cpu max)
 if [[ -w /dev/kvm ]]; then args=(-accel kvm -cpu host); fi
+started=$(date +%s%3N)
 qemu-system-x86_64 "${args[@]}" -machine q35 -smp 2 -m 5120 -vga virtio -display none \
     -drive if=pflash,unit=0,format=raw,readonly=on,file="$bios" \
     -drive if=pflash,unit=1,format=raw,file="$scratch/vars.fd" \
@@ -19,10 +20,17 @@ qemu-system-x86_64 "${args[@]}" -machine q35 -smp 2 -m 5120 -vga virtio -display
     -smbios type=1,product=FastOS-QA -cdrom "$1" &
 vm=$!
 trap 'kill "$vm" 2>/dev/null || true; cat "$log"; rm -rf "$scratch"' EXIT
-for tick in {1..150}; do
+for tick in {1..750}; do
     kill -0 "$vm" || exit 1
-    if grep -q '^FASTOS_PLASMA_READY' "$log"; then exit 0; fi
-    if (( tick % 12 == 0 )); then
+    if grep -q '^FASTOS_PLASMA_READY' "$log"; then
+        elapsed=$(( $(date +%s%3N) - started ))
+        echo "FASTOS_BOOT image=${LABEL:-current} accel=${args[1]} ms=$elapsed bytes=$(stat -c %s "$1")"
+        if [[ -n ${BOOT_RESULTS:-} ]]; then
+            printf '%s %s %s\n' "${LABEL:-current}" "$elapsed" "$(stat -c %s "$1")" >> "$BOOT_RESULTS"
+        fi
+        exit 0
+    fi
+    if (( tick % 60 == 0 )); then
         tail -n 8 "$log"
         python3 - "$scratch/monitor" "$PWD/boot.ppm" <<'PYMON' || true
 import socket, sys
@@ -38,7 +46,7 @@ with socket.socket(socket.AF_UNIX) as s:
         data+=part
 PYMON
     fi
-    sleep 5
+    sleep 1
 done
 echo 'Timed out before Plasma reported readiness.' >&2
 exit 1

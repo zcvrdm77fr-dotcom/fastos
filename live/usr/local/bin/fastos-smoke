@@ -7,7 +7,12 @@ for attempt in {1..105}; do
     if pgrep -u fastos -x kwin_wayland >/dev/null &&
        pgrep -u fastos -x plasmashell >/dev/null &&
        systemctl is-active --quiet NetworkManager &&
-       [[ -b /dev/zram0 ]]; then
+       grep -q '^/dev/zram0[[:space:]]' /proc/swaps &&
+       id -nG fastos | grep -qw gamemode; then
+        awk '/^MemAvailable:/ {print "FASTOS_AVAILABLE_MIB=" int($2/1024)}' /proc/meminfo
+        awk '{print "FASTOS_UPTIME_S=" $1}' /proc/uptime
+        echo "FASTOS_ZRAM=$(cat /sys/block/zram0/comp_algorithm)"
+        fastos-perf
         echo FASTOS_PLASMA_READY
         exit 0
     fi

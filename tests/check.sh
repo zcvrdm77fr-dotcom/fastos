@@ -6,7 +6,7 @@ trap 'rm -rf "$tmp"' EXIT
 for script in build-fastos-iso.sh tests/*.sh live/usr/local/bin/* overlay/usr/local/bin/*; do
     if head -1 "$script" | grep -q bash; then bash -n "$script"; fi
 done
-PYTHONPYCACHEPREFIX=$tmp/compiled python3 -m py_compile overlay/usr/local/bin/fastos-center scripts/*.py
+PYTHONPYCACHEPREFIX=$tmp/compiled python3 -m py_compile overlay/usr/local/bin/fastos-{center,perf} scripts/*.py tests/*.py
 source live/usr/local/bin/fastos-install
 valid_user player1
 for bad in root nobody '-f' 'user name' 'abc;id' ''; do
@@ -26,7 +26,9 @@ if grep -E '(^|[[:space:]])(mkfs(\.[^ ]+)?|wipefs|parted|sgdisk|dd)[[:space:]]' 
 fixture=$tmp/releng
 mkdir -p "$fixture"/{airootfs/etc/systemd/system/multi-user.target.wants,efiboot/loader/entries,syslinux}
 echo 'declare -A file_permissions=()' > "$fixture/profiledef.sh"
-printf 'base\nlinux\n' > "$fixture/packages.x86_64"
+printf 'base\nlinux\ncloud-init\narchinstall\n' > "$fixture/packages.x86_64"
+echo 'timeout 15' > "$fixture/efiboot/loader/loader.conf"
+echo 'TIMEOUT 150' > "$fixture/syslinux/boot.cfg"
 touch "$fixture/airootfs/etc/systemd/system/multi-user.target.wants/sshd.service"
 echo 'title Arch Linux install medium' > "$fixture/efiboot/loader/entries/linux.conf"
 touch "$tmp/keep"
@@ -42,6 +44,14 @@ source "$profile/profiledef.sh"
 [[ ! -L $root/etc/systemd/system/multi-user.target.wants/sshd.service ]]
 [[ ! -e $root/etc/systemd/system/getty@tty1.service.d/autologin.conf ]]
 [[ -z $(sort "$profile/packages.x86_64" | uniq -d) ]]
+grep -qx 'timeout 3' "$profile/efiboot/loader/loader.conf"
+if grep -Ex 'cloud-init|archinstall' "$profile/packages.x86_64"; then exit 1; fi
+if [[ -f $root/etc/mkinitcpio.conf.d/archiso.conf ]]; then
+    grep -qx 'COMPRESSION="zstd"' "$root/etc/mkinitcpio.conf.d/archiso.conf"
+fi
+grep -qx 'renice=4' "$root/etc/skel/.config/gamemode.ini"
+grep -qx 'Indexing-Enabled=false' "$root/etc/skel/.config/baloofilerc"
+bash tests/gaming.sh
 for pkg in linux plasma-desktop pipewire-pulse sddm networkmanager zram-generator; do
     grep -qx "$pkg" "$profile/packages.x86_64"
 done

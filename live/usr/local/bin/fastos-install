@@ -80,7 +80,9 @@ echo LANG=fi_FI.UTF-8 > /etc/locale.conf
 echo KEYMAP=fi > /etc/vconsole.conf
 systemctl enable NetworkManager bluetooth sddm systemd-timesyncd
 systemctl set-default graphical.target
-useradd -m -G wheel -s /bin/bash "$1"
+getent group gamemode >/dev/null || systemd-sysusers
+useradd -m -G wheel,gamemode -s /bin/bash "$1"
+sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=3/' /etc/default/grub
 echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-fastos-admin
 chmod 440 /etc/sudoers.d/10-fastos-admin
 visudo -c

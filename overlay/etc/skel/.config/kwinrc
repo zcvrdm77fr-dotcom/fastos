@@ -1,3 +1,6 @@
 [Desktops]
 Number=3
 Rows=1
+
+[Plugins]
+blurEnabled=false
