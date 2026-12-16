@@ -6,6 +6,7 @@ on:
     paths-ignore: ['**.md', 'legacy/**', 'docs/**']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: fastos-${{ github.ref }}
   cancel-in-progress: true
@@ -17,9 +18,29 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Validate source
         run: bash tests/check.sh
+      - name: Reuse the previous image for test-only changes
+        id: previous
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ github.event.before }}
+        run: |
+          if [[ $(git rev-parse HEAD^) != "$PREVIOUS" ]]; then exit 0; fi
+          if git diff --name-only HEAD^ HEAD | grep -qvE '^(tests/|\.github/workflows/)'; then exit 0; fi
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/iso.yml/runs?head_sha=$PREVIOUS&event=push" \
+            --jq '.workflow_runs[0].id // empty') || exit 0
+          if [[ -n "$run" ]] && gh run download "$run" --pattern 'FastOS-x86_64-*' --dir previous; then
+            image=$(find previous -name SHA256SUMS -print -quit)
+            if [[ -n "$image" ]]; then
+              mv "$(dirname "$image")" out
+              echo 'reuse=true' >> "$GITHUB_OUTPUT"
+            fi
+          fi
       - name: Build on Arch
+        if: steps.previous.outputs.reuse != 'true'
         run: |
           mkdir -p out
           docker run --rm --privileged -v "$PWD:/src:ro" -v "$PWD/out:/out" \
@@ -43,11 +64,11 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends qemu-system-x86 seabios ovmf
-          if [[ -c /dev/kvm ]] && getent group kvm >/dev/null; then
-            sudo -u "$USER" -g kvm bash tests/boot.sh out/*.iso
-          else
-            bash tests/boot.sh out/*.iso
+          # Limit KVM device access to this ephemeral runner. TCG also works without KVM.
+          if [[ -c /dev/kvm && ! -w /dev/kvm ]] && command -v setfacl >/dev/null; then
+            sudo -n setfacl -m "u:$(id -un):rw" /dev/kvm || echo 'Using software emulation'
           fi
+          bash tests/boot.sh out/*.iso
       - name: Save VM screen on failure
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
