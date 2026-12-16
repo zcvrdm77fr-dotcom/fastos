@@ -2,9 +2,9 @@
 
 [![ISO build and live boot](https://github.com/zcvrdm77fr-dotcom/fastos/actions/workflows/iso.yml/badge.svg)](https://github.com/zcvrdm77fr-dotcom/fastos/actions/workflows/iso.yml)
 
-**Arch Linux · x86-64 · GNOME Shell · MacTahoe Dark · Wayland**
+**Arch Linux · x86-64 · KDE Plasma · Wayland · MacTahoe Dark**
 
-FastOS on itsenäinen Arch-pohjainen Linux-jakelu pelaamiseen ja päivittäiseen käyttöön. Sen voi käynnistää USB-tikulta ja kokeilla työpöytää ennen asennusta. Työpöytäpaketit tulevat Archin virallisista pakettivarastoista. FastOS toimittaa Shell-teeman kuvan mukana.
+FastOS on itsenäinen Arch-pohjainen Linux-jakelu pelaamiseen ja päivittäiseen käyttöön. Sen voi käynnistää USB-tikulta ja kokeilla työpöytää ennen asennusta. Ohjelmapaketit tulevat Archin virallisista pakettivarastoista. FastOS toimittaa KDE-teeman kuvan mukana.
 
 **[Lataa uusin koonti GitHub Actionsista](https://github.com/zcvrdm77fr-dotcom/fastos/actions/workflows/iso.yml)** · [Rakennusohje](#rakenna-oma-iso) · [Ilmoita viasta](https://github.com/zcvrdm77fr-dotcom/fastos/issues)
 
@@ -12,18 +12,15 @@ FastOS on itsenäinen Arch-pohjainen Linux-jakelu pelaamiseen ja päivittäiseen
 
 ## Työpöytä
 
-USB-kuva ja uusi levyasennus käyttävät oletuksena **GNOME Shelliä ja [MacTahoe Dark](https://github.com/vinceliuice/MacTahoe-gtk-theme) -teemaa**. Teema muuttaa muun muassa yläpalkkia, pika-asetuksia ja yleisnäkymää. Paina Super-näppäintä ja kirjoita sovelluksen nimi. Työpöydän kieliasettelu vaihtuu näppäimillä Alt + Shift (FI/US).
+USB-kokeilu ja uudet asennukset käynnistyvät KDE Plasmaan Waylandilla. Uusien käyttäjien oletusteema on [MacTahoe KDE Dark](https://github.com/vinceliuice/MacTahoe-kde). Sovellusvalikko, tilakuvakkeet ja kello ovat ylhäällä. Alareunan keskitetty telakka väistää ikkunoita. Avaa FastOS telakasta tai paina Meta ja kirjoita FastOS.
 
-- User Themes on ainoa FastOSin oletuksena aktivoima GNOME-laajennus. Teema toimii paikallisista tiedostoista. Erillistä telakkaa tai sumennuslaajennusta ei asenneta. Sovellusten ja kirjautumisruudun ulkoasut säilyvät erillisinä.
-- Voit valita asennetun järjestelmän kirjautumisruudussa **Plasma (Wayland)**. SDDM muistaa viimeksi käytetyn istunnon. Työpöydät eivät käynnisty yhtä aikaa.
-- GNOMEn oman Shell-teeman saa takaisin komennolla `gsettings set org.gnome.shell.extensions.user-theme name ''`. Komento `gsettings reset org.gnome.shell.extensions.user-theme name` palauttaa FastOSin oletuksen.
-- [Teeman alkuperä ja versio](vendor/mactahoe/README.md) sekä [lisenssi](overlay/usr/share/licenses/MacTahoe-Dark/COPYING). Teeman valmistaja on merkinnyt paketin GNOME 48:lle. Ulkoasu voi muuttua Archin GNOME-päivitysten mukana.
+Teema sisältää Plasman paneelit ja niiden kuvakkeet, tumman värimallin, Aurorae-ikkunakehykset ja Qt-sovellusten Kvantum-tyylin. Ikkunapainikkeet ovat vasemmalla. FastOS säilyttää oman taustakuvansa sekä Breezen sovelluskuvakkeet ja osoittimen. [Teeman lähde ja pakkausohje](vendor/mactahoe/README.md). Uutta työpöytäasettelua ei pakoteta vanhoille käyttäjille.
 
 ![FastOS-hallintakeskuksen työpöytänäkymä](docs/center.png)
 
 Avaa hallintakeskus sovellusvalikosta nimellä **FastOS** tai päätteestä komennolla `fastos`. USB-kokeilussa se avautuu automaattisesti. Kuvassa on käyttöliittymän paikallinen Qt-esikatselu.
 
-- **Työpöytä** avaa valitun istunnon järjestelmäasetukset, tiedostot ja päätteen.
+- **Työpöytä** sisältää kolme virtuaalityöpöytää. Alt + Shift vaihtaa suomalaisen ja yhdysvaltalaisen näppäimistön välillä.
 - **Pelit** sisältää Vulkanin ja GameModen testit. Mesa, RADV, Intel Vulkan, GameMode ja MangoHud ovat mukana. Steam on valinnainen asennuksen jälkeen. NVIDIA:n omia ajureita ei toimiteta.
 - **Suorituskyky** luo pelikohtaisen Steam-komennon. Voit rajata ruutunopeuden, nähdä ruutuajat tai käynnistää pelin kokonaan ilman MangoHudia. Kuormamittari toimii myös erikseen.
 - **Ääni** käyttää PipeWireä ja WirePlumberia. EasyEffectsille toimitetaan kahdeksan taajuuskorjainasetusta.
@@ -36,20 +33,20 @@ Zram pakkaa sivut muistissa zstd:llä. Laitteen enimmäiskoko on fyysisen RAM-mu
 Kun Linux ilmoittaa fyysisen muistin määräksi enintään 8 GiB, FastOS ottaa kevyen profiilin käyttöön kirjautuessa. Esimerkiksi 7,7 GiB kuuluu tähän ryhmään. Hetkellinen kuorma tai zramin koko ei vaikuta valintaan.
 
 - Plasma lataa pienoisohjelmien laajennetut näkymät vasta avatessa. Ensimmäinen avaus voi kestää hieman pidempään. Itse asetettu `PLASMA_PRELOAD_POLICY` säilyy.
-- GNOME käyttää FastOSin 1920 × 1080 -taustakuvaa. Myös Plasma valitsee sen kevyessä profiilissa 4K-kuvan sijaan. Myöhempi profiilin vaihto säilyttää käyttäjän taustakuvan.
+- Uusi käyttäjä saa ensimmäisellä kirjautumisella 1920 × 1080 -taustakuvan 4K-kuvan sijaan. Myöhempi profiilin vaihto säilyttää käyttäjän taustakuvan.
 - Asennetun järjestelmän hallintakeskus käynnistyy vain pyydettäessä. FastOS ei sulje avoimia sovelluksia tai muuta järjestelmän muistin loppumiseen liittyviä suojauksia.
 
 Tarkista nykyinen profiili komennolla `fastos memory`. Näet käytettävissä olevan muistin, zramin ja enintään viisi eniten muistia käyttävää omaa prosessia. PSS jakaa yhteisten muistisivujen kustannuksen prosessien kesken. Saman sovelluksen eri prosessit näkyvät erikseen. Mittaus toimii ilman taustapalvelua.
 
 Voit valita profiilin komennoilla `fastos memory light` ja `fastos memory normal`. Komento `fastos memory auto` palauttaa automaattisen valinnan. Kirjaudu muutoksen jälkeen ulos ja takaisin sisään.
 
-### Valinnaisen Plasma-istunnon oletukset
+### Työpöydän muut oletukset
 
 Uusi käyttäjä aloittaa tyhjällä Plasma-istunnolla. Aiemman istunnon ohjelmat eivät avaudu itsestään. Baloon tiedostoindeksi ja KWin-sumennus ovat pois päältä ja animaatioiden kesto on puolet KDE:n normaalista. Sovellushaku toimii edelleen. Indeksoitua tiedostohakua varten voit ottaa tiedostohaun käyttöön KDE:n järjestelmäasetuksista. Myös istunnon palautus ja sumennus ovat muutettavissa siellä.
 
 Live-kuvan käynnistysvalikko odottaa kolme sekuntia. Ytimen käynnistyksessä käytettävä initramfs on pakattu zstd:llä. Live-kuvasta jätettiin pois muun muassa pilvipalveluiden alustustyökalu, ylimääräinen asennin ja virtuaalikoneiden vierasagentteja. Esimerkiksi VirtualBoxin leikepöytäintegraatiota ei ole valmiina. Levyn tarkistustyökalut ja muistitesti säilyivät.
 
-### Aiempien Plasma-kuvien käynnistysajat
+### Mitattu käynnistys
 
 [Koonti 4, 16.12.2026](https://github.com/zcvrdm77fr-dotcom/fastos/actions/runs/49751801183) käynnisti kummankin ISO:n kolme kertaa vuorotellen samalla QEMU/KVM-koneella. Testikoneessa oli 2 virtuaaliydintä, 5 GiB muistia, UEFI ja virtio-näytönohjain. Koneessa ei ollut kiintolevyä eikä verkkoyhteyttä.
 
@@ -126,7 +123,7 @@ FastOS lisää uuden käyttäjän `gamemode`-ryhmään. GameMode pyytää rekist
 
 ### Päivitys aiemmasta FastOSista
 
-Seuraavat komennot päivittävät aiemman Plasma-asennuksen FastOS-työkalut. Ne eivät vaihda vanhaa työpöytää GNOMEen. Pacman päivittää Arch-paketit. FastOSin työkaluja ja oletusasetuksia ei vielä jaeta pacman-pakettina. Aiemmin asennettu FastOS voi ottaa muistiprofiilin, uuden pelikäynnistimen ja mittarin käyttöön ilman uutta levyosiota. Suorita seuraavat komennot uuden lähdekoodin juuressa **asennetussa FastOSissa** tavallisena käyttäjänä. Komennot varmuuskopioivat vanhat FastOS-ohjelmat ja säilyttävät olemassa olevan GameMode-asetustiedoston.
+Pacman päivittää Arch-paketit. FastOSin työkaluja ja oletusasetuksia ei vielä jaeta pacman-pakettina. Aiemmin asennettu FastOS voi ottaa muistiprofiilin, uuden pelikäynnistimen ja mittarin käyttöön ilman uutta levyosiota. Suorita seuraavat komennot uuden lähdekoodin juuressa **asennetussa FastOSissa** tavallisena käyttäjänä. Komennot varmuuskopioivat vanhat FastOS-ohjelmat ja säilyttävät olemassa olevan GameMode-asetustiedoston.
 
 ```bash
 bash -eu <<'FASTOS'
@@ -164,7 +161,7 @@ sha256sum -c SHA256SUMS
 
 - `FASTOS_DRYRUN=1 bash build-fastos-iso.sh` luo vain profiilin. `WORKDIR` valitsee työtilan emohakemiston ja `OUTDIR` tuloshakemiston. Jokainen ajo luo yksilöllisen alihakemiston.
 - [packages/desktop](packages/desktop) määrittää asennettavat paketit. [overlay](overlay) kopioituu sekä live-kuvaan että asennukseen. [live](live) sisältää ainoastaan käynnistysmedian asetuksia, asentimen ja testipalvelun.
-- [Käynnistystesti](tests/boot.sh) käynnistää kuvan QEMUssa ilman verkkoa ja kiintolevyä. Anna OVMF-laiteohjelmiston polku tarvittaessa ympäristömuuttujalla `OVMF`. Testikoneella on 8 GiB RAM-muistia. Testi tarkistaa GNOME Shellin, kevyen muistiprofiilin, User Themes -laajennuksen aktiivisuuden, MacTahoe Dark -valinnan, NetworkManagerin ja zramin. Se ei arvioi ulkoasua kuvasta.
+- [Käynnistystesti](tests/boot.sh) käynnistää kuvan QEMUssa ilman verkkoa ja kiintolevyä. Anna OVMF-laiteohjelmiston polku tarvittaessa ympäristömuuttujalla `OVMF`. Testikoneella on 8 GiB RAM-muistia. Testi odottaa KWin Waylandia, Plasmaa, NetworkManageria ja zramia sekä tarkistaa kevyen profiilin, esilatausasetuksen, KDE-teeman valinnan ja FastOS-käynnistimen telakassa.
 - Merkintä `[benchmark]` päähaaraan pusketun viimeisen commitin viestissä pyytää vertailua. Jos edeltävälle commitille on saatavilla onnistunut ISO ja KVM on käytössä, testi käynnistää molemmat kuvat vuorotellen kolme kertaa. Aika sisältää UEFI:n ja valikon. Testi havaitsee käynnissä olevat työpöytäprosessit viiden sekunnin välein. Se ei mittaa pelien FPS:ää tai asennetun koneen käynnistystä.
 - Aiempi [Debian-rakennusskripti](legacy/build-debian-iso.sh) on tallessa historiatietona. Arch-koonti ei suorita sitä.
 

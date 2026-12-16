@@ -6,7 +6,6 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config dir" XDG_STATE_HOME="$tmp/state"
 export PATH="$tmp:$PWD/overlay/usr/local/bin:$PATH"
-export XDG_CURRENT_DESKTOP=KDE
 unset FASTOS_MEMORY_PROFILE PLASMA_PRELOAD_POLICY
 sed "s|/proc/meminfo|$tmp/meminfo|" overlay/etc/xdg/plasma-workspace/env/fastos-memory.sh > "$tmp/profile.sh"
 profile() {
@@ -33,7 +32,7 @@ FASTOS_MEMORY_PROFILE=light fastos memory | grep 'Nykyinen muistiprofiili   ligh
 sed -e "s|/usr/share/wallpapers/FastOS|$tmp|g" -e "s|/run/fastos-live|$tmp/live|g" \
     overlay/usr/local/bin/fastos-session > "$tmp/session"
 touch "$tmp/aurora-hd.png"
-for name in pgrep plasma-apply-colorscheme plasma-apply-wallpaperimage fastos-center; do
+for name in pgrep plasma-apply-wallpaperimage fastos-center; do
     printf '%s\n' '#!/bin/sh' 'echo "$0 $*" >> "$HOME/log"' > "$tmp/$name"
     chmod +x "$tmp/$name"
 done
@@ -49,18 +48,6 @@ rm "$tmp/live"
 XDG_STATE_HOME="$tmp/normal" FASTOS_MEMORY_PROFILE=normal bash "$tmp/session"
 grep -q 'aurora.png' "$HOME/log"
 [[ $(grep -c 'fastos-center' "$HOME/log") == 2 ]]
-# GNOME should start the installer UI on live media and never touch KDE settings.
-: > "$HOME/log"
-export XDG_CURRENT_DESKTOP=GNOME FASTOS_MEMORY_PROFILE=light
-XDG_STATE_HOME="$tmp/gnome" bash "$tmp/session"
-[[ ! -s $HOME/log ]]
-touch "$tmp/live"
-XDG_STATE_HOME="$tmp/gnome" bash "$tmp/session"
-[[ $(wc -l < "$HOME/log") == 1 ]]
-grep -q 'fastos-center' "$HOME/log"
-sed "s|/etc/xdg/plasma-workspace/env/fastos-memory.sh|$tmp/profile.sh|" \
-    overlay/etc/systemd/user-environment-generators/80-fastos-memory > "$tmp/generator"
-[[ $(sh "$tmp/generator") == FASTOS_MEMORY_PROFILE=light ]]
 python3 - "$tmp" <<'PY'
 from pathlib import Path
 import contextlib, io, runpy, sys

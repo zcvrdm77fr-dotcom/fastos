@@ -12,7 +12,6 @@ from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton, QVBoxLa
                              QHBoxLayout, QStackedWidget, QButtonGroup, QMessageBox,
                              QComboBox, QSpinBox, QLineEdit, QCheckBox)
 
-GNOME = 'GNOME' in os.getenv('XDG_CURRENT_DESKTOP','').split(':')
 LIVE = Path('/run/fastos-live').exists()
 THEME = """
 QWidget {background:#0d0e18; color:#ececf6; font:10pt "Noto Sans";}
@@ -140,11 +139,9 @@ def window():
     nav.addSpacing(21)
     stack=QStackedWidget()
     group=QButtonGroup(appwin)
-    intro=('Paina Super-näppäintä ja kirjoita sovelluksen nimi. Yläpalkin oikeasta reunasta löydät pika-asetukset.'
-           if GNOME else 'Avaa sovellukset Meta-näppäimellä. Alt + välilyönti tuo esiin KRunner-haun.')
     pages=[
-        ('Työpöytä',page('Tervetuloa FastOSiin',intro,
-            [('Avaa järjestelmäasetukset',['gnome-control-center' if GNOME else 'systemsettings']),('Avaa tiedostot',['dolphin']),
+        ('Työpöytä',page('Tervetuloa FastOSiin','Avaa sovellukset Meta-näppäimellä. Alt + välilyönti tuo esiin KRunner-haun.',
+            [('Avaa järjestelmäasetukset',['systemsettings']),('Avaa tiedostot',['dolphin']),
              ('Avaa pääte',['konsole']),('Näytä laitteisto',terminal('fastos','status'))],
             'Live-istunnon tiedostot ja asetukset katoavat sammutuksessa.' if LIVE else
             'Avaa tämä näkymä sovellusvalikosta tai komennolla fastos.')),
@@ -155,7 +152,7 @@ def window():
             'Steam-asennus on käytettävissä levylle asennetussa FastOSissa.' if LIVE else
             'Steamin käynnistysvalinta GameModelle ja MangoHudille\nfastos game %command%')),
         ('Suorituskyky',performance()),
-        ('Ääni',page('Ääni ja kuulokkeet','Valitse äänilaite työpöydän ääniasetuksista. EasyEffectsissä voit vaihtaa taajuuskorjaimen esiasetusta.',
+        ('Ääni',page('Ääni ja kuulokkeet','Valitse äänilaite yläpalkin kaiutinkuvakkeesta. EasyEffectsissä voit vaihtaa taajuuskorjaimen esiasetusta.',
             [('Avaa EasyEffects',['easyeffects']),('Näytä äänilaitteet',terminal('wpctl','status')),
              ('Käynnistä äänipalvelut uudelleen',terminal('fastos','audio'))],
             'Uudelleenkäynnistys keskeyttää äänen hetkeksi.')),

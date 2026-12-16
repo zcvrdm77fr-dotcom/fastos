@@ -1,4 +1,0 @@
-#!/bin/sh
-# Share the profile with systemd-managed GNOME sessions. Keep Plasma variables local.
-. /etc/xdg/plasma-workspace/env/fastos-memory.sh
-printf 'FASTOS_MEMORY_PROFILE=%s\n' "$FASTOS_MEMORY_PROFILE"

@@ -1,15 +1,14 @@
-# MacTahoe Dark for GNOME Shell
+# MacTahoe KDE Dark
 
-Source: [vinceliuice/MacTahoe-gtk-theme at 1e45e19](https://github.com/vinceliuice/MacTahoe-gtk-theme/tree/1e45e19f510edb8cde18fa84d6cd5319f60b086b).
-[License](../../overlay/usr/share/licenses/MacTahoe-Dark/COPYING) is shipped with both desktops.
+[Upstream source at cbf6a1f](https://github.com/vinceliuice/MacTahoe-kde/tree/cbf6a1f71b591d143184855d62f6272ce533e7c3) by Vince Liuice. The archive contains the editable Plasma style, panel icons, global theme and layout, color scheme, Aurorae decorations and dark Kvantum style. It includes upstream AUTHORS and LICENSE and the GPLv3 text under `licenses/MacTahoe-KDE`. The component metadata retains its own license declarations.
 
-The archive contains just the unmodified `MacTahoe-Dark/gnome-shell` subtree of the upstream dark release. Build offline without running the vendor installer. To reproduce using GNU tar from that source checkout in an empty working directory:
+FastOS packages the dark subset for offline use. The packaging script records the adaptations to the top panel, dock, wallpaper, icon fallback and blur settings. It omits the optional SDDM theme, splash, previews and download dependencies. The build never executes the upstream installer.
+
+To reproduce the archive, run from the FastOS source root with GNU tar, xz, git and Python 3. Supply the path to the plain GPLv3 license text with `GPL3_TEXT` if it is not at `/usr/share/common-licenses/GPL-3`.
 
 ```bash
-echo '08e816e5352247955d1cfa64b44af0aeee77cfbc52b52b4f4d4becf650cf5e15  release/MacTahoe-Dark.tar.xz' | sha256sum -c -
-tar xf release/MacTahoe-Dark.tar.xz MacTahoe-Dark/gnome-shell
-tar --sort=name --mtime=@0 --owner=0 --group=0 -cJf MacTahoe-Dark-shell.tar.xz MacTahoe-Dark
-sha256sum MacTahoe-Dark-shell.tar.xz
+git clone https://github.com/vinceliuice/MacTahoe-kde.git ../MacTahoe-kde
+bash vendor/mactahoe/package.sh ../MacTahoe-kde
 ```
 
-When updating, review the extracted tree and refresh the digest in `build-fastos-iso.sh`. Upstream labels this release GNOME Shell 48. Check panel, overview, notifications and quick settings on the current Arch GNOME release before publishing.
+For an update, review the new source including the Plasma layout, pin the revision in the script and update the SHA-256 in the ISO builder. Run `bash tests/check.sh` before building.

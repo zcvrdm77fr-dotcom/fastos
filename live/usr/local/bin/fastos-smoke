@@ -3,30 +3,28 @@ set -eu
 [[ $(cat /sys/class/dmi/id/product_name) == FastOS-QA ]] || exit 0
 exec >/dev/ttyS0 2>&1
 echo FASTOS_USERSPACE
-extension=user-theme@gnome-shell-extensions.gcampax.github.com
-runtime=/run/user/$(id -u fastos)
-as_desktop() {
-    runuser -u fastos -- env XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/bus" "$@"
-}
+config=/home/fastos/.config
 for attempt in {1..105}; do
-    if shell_pid=$(pgrep -u fastos -n -x gnome-shell) &&
+    if pgrep -u fastos -x kwin_wayland >/dev/null &&
+       shell_pid=$(pgrep -u fastos -n -x plasmashell) &&
        grep -zqx 'FASTOS_MEMORY_PROFILE=light' "/proc/$shell_pid/environ" &&
-       [[ -s /usr/share/themes/MacTahoe-Dark/gnome-shell/gnome-shell.css ]] &&
-       [[ $(as_desktop gsettings get org.gnome.shell.extensions.user-theme name) == "'MacTahoe-Dark'" ]] &&
-       as_desktop gnome-extensions list --active | grep -Fxq "$extension" &&
+       grep -zqx 'PLASMA_PRELOAD_POLICY=none' "/proc/$shell_pid/environ" &&
+       grep -Fxq 'LookAndFeelPackage=com.github.vinceliuice.MacTahoe-Dark' "$config/kdeglobals" &&
+       grep -Fxq 'plugin=org.kde.plasma.icontasks' "$config/plasma-org.kde.plasma.desktop-appletsrc" &&
+       grep -Fq 'applications:fastos.desktop' "$config/plasma-org.kde.plasma.desktop-appletsrc" &&
        systemctl is-active --quiet NetworkManager &&
        grep -q '^/dev/zram0[[:space:]]' /proc/swaps &&
        id -nG fastos | grep -qw gamemode; then
+        echo FASTOS_MACTAHOE_KDE_OK
         echo FASTOS_LIGHT_PROFILE_OK
         awk '/^MemAvailable:/ {print "FASTOS_AVAILABLE_MIB=" int($2/1024)}' /proc/meminfo
         awk '{print "FASTOS_UPTIME_S=" $1}' /proc/uptime
         echo "FASTOS_ZRAM=$(cat /sys/block/zram0/comp_algorithm)"
         fastos-perf
-        echo FASTOS_MACTAHOE_READY
+        echo FASTOS_PLASMA_READY
         exit 0
     fi
     if (( attempt % 12 == 0 )); then
-        as_desktop gnome-extensions info "$extension" || true
         systemctl --failed --no-pager
         journalctl -b -u sddm -u fastos-live --no-pager -n 15
     fi

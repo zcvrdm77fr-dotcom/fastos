@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-glib-compile-schemas /usr/share/glib-2.0/schemas
 if ! id fastos >/dev/null 2>&1; then
     useradd --create-home --shell /bin/bash --groups wheel,gamemode fastos
     passwd -d fastos

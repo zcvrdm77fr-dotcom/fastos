@@ -2,14 +2,13 @@
 set -eu
 state="${XDG_STATE_HOME:-$HOME/.local/state}/fastos"
 mkdir -p "$state"
-if [[ :${XDG_CURRENT_DESKTOP:-}: != *:GNOME:* && ! -e $state/desktop-v1 ]]; then
+if [[ ! -e $state/desktop-v1 ]]; then
     wall=/usr/share/wallpapers/FastOS/aurora.png
     if [[ ${FASTOS_MEMORY_PROFILE:-normal} == light && -r ${wall%.png}-hd.png ]]; then
         wall=${wall%.png}-hd.png
     fi
     for attempt in {1..20}; do
         if pgrep -u "$UID" -x plasmashell >/dev/null &&
-           plasma-apply-colorscheme BreezeDark &&
            plasma-apply-wallpaperimage "$wall"; then
             touch "$state/desktop-v1"
             break

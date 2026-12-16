@@ -4,3 +4,10 @@ Rows=1
 
 [Plugins]
 blurEnabled=false
+
+[org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__MacTahoe-Dark
+ButtonsOnLeft=XAI
+ButtonsOnRight=
+BorderSize=Tiny
