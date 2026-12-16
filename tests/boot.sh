@@ -13,7 +13,7 @@ touch "$log"
 args=(-accel tcg -cpu max)
 if [[ -w /dev/kvm ]]; then args=(-accel kvm -cpu host); fi
 started=$(date +%s%3N)
-qemu-system-x86_64 "${args[@]}" -machine q35 -smp 2 -m 5120 -vga virtio -display none \
+qemu-system-x86_64 "${args[@]}" -machine q35 -smp 2 -m 8192 -vga virtio -display none \
     -drive if=pflash,unit=0,format=raw,readonly=on,file="$bios" \
     -drive if=pflash,unit=1,format=raw,file="$scratch/vars.fd" \
     -monitor unix:"$scratch/monitor",server,nowait -nic none -serial "file:$log" -boot order=d -no-reboot \

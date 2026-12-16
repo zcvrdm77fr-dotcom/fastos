@@ -1,13 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
 game_usage() {
-    echo 'fastos game [--stats] [--fps 10-999] [--] komento [argumentit...]' >&2
-    echo 'fastos game --no-hud [--] komento [argumentit...]' >&2
+    echo 'fastos game [--low-ram] [--stats] [--fps 10-999] [--] komento [argumentit...]' >&2
+    echo 'fastos game [--low-ram] --no-hud [--] komento [argumentit...]' >&2
     exit 2
 }
 case "${1:-center}" in
     center) exec fastos-center ;;
     perf) shift; exec fastos-perf "$@" ;;
+    memory)
+        pref="${XDG_CONFIG_HOME:-$HOME/.config}/fastos/memory"
+        if (( $# == 1 )); then
+            echo "Nykyinen muistiprofiili   ${FASTOS_MEMORY_PROFILE:-tuntematon}"
+            echo "Seuraava kirjautuminen   $(cat "$pref" 2>/dev/null || echo auto)"
+            exec fastos-perf --memory
+        fi
+        if (( $# != 2 )) || [[ ! $2 =~ ^(auto|light|normal)$ ]]; then
+            echo 'fastos memory [auto|light|normal]' >&2
+            exit 2
+        fi
+        mkdir -p "${pref%/*}"
+        printf '%s\n' "$2" > "$pref"
+        echo "Muistiprofiili $2 valittu. Kirjaudu ulos ja takaisin sisään."
+        ;;
     status)
         echo 'FastOS • laitteisto'
         uname -srmo
@@ -38,6 +53,11 @@ case "${1:-center}" in
         opts=()
         while (( $# )); do
             case $1 in
+                --low-ram)
+                    # Only affect this command. Honour existing glibc allocator settings.
+                    if [[ ! -v MALLOC_ARENA_MAX && ${GLIBC_TUNABLES:-} != *glibc.malloc.arena_max=* ]]; then
+                        export MALLOC_ARENA_MAX=4
+                    fi ;;
                 --no-hud) hud=0 ;;
                 --stats) opts+=(fps,frametime,frame_timing,cpu_stats,gpu_stats,ram,vram) ;;
                 --fps)
@@ -82,5 +102,5 @@ case "${1:-center}" in
         [[ ! -e /run/fastos-live ]] || { echo 'Päivitys on asennetulle järjestelmälle.'; exit 1; }
         sudo pacman -Syu
         ;;
-    *) echo 'fastos {center|perf|status|disks|audio|game|gaming|update}' >&2; exit 2 ;;
+    *) echo 'fastos {center|memory|perf|status|disks|audio|game|gaming|update}' >&2; exit 2 ;;
 esac

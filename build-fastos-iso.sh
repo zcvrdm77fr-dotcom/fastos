@@ -23,11 +23,16 @@ cp -a -- "$releng" "$profile"
 root=$profile/airootfs
 files=$work/desktop
 cp -a "$repo/overlay" "$files"
+# Stage the same offline KDE assets for the ISO and the installed system.
+theme="$repo/vendor/mactahoe/MacTahoe-KDE-Dark.tar.xz"
+printf '%s  %s\n' 53fbeaa1b2dbbf576b25d78c3e73a2f0d041cceafb83db1fc000bfda3024e94e "$theme" | sha256sum -c -
+tar -xJf "$theme" --no-same-owner -C "$files/usr/share"
 wall=$files/usr/share/wallpapers/FastOS
 mkdir -p "$wall"
 pixels=3840
 if [[ $dry == 1 ]]; then pixels=640; fi
 python3 "$repo/scripts/aurora.py" "$wall/aurora.png" "$pixels"
+python3 "$repo/scripts/aurora.py" "$wall/aurora-hd.png" "$((pixels / 2))"
 skel=$files/etc/skel
 mkdir -p "$skel"/{.config,.local/share}/easyeffects/output
 python3 "$repo/scripts/presets.py" "$skel/.config/easyeffects/output" "$skel/.local/share/easyeffects/output"

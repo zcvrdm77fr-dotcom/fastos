@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """FastOS control center. Never run the GUI itself as root."""
 from pathlib import Path
+import os
 import platform
 import shutil
 import sys
@@ -9,7 +10,7 @@ from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton, QVBoxLayout,
                              QHBoxLayout, QStackedWidget, QButtonGroup, QMessageBox,
-                             QComboBox, QSpinBox, QLineEdit)
+                             QComboBox, QSpinBox, QLineEdit, QCheckBox)
 
 LIVE = Path('/run/fastos-live').exists()
 THEME = """
@@ -82,6 +83,9 @@ def performance():
     row.addWidget(mode,2)
     row.addWidget(limit,1)
     parts.addLayout(row)
+    low=QCheckBox('Kokeile pienempää muistinkulutusta pelissä')
+    low.setToolTip('Rajoita glibc:n muistialueiden määrää. Voi hidastaa monisäikeisiä pelejä.')
+    parts.addWidget(low)
     command=QLineEdit()
     command.setReadOnly(True)
     parts.addWidget(command)
@@ -92,20 +96,21 @@ def performance():
         limit.setEnabled(overlay)
         opts=['--stats','','--no-hud'][mode.currentIndex()]
         cap=f'--fps {limit.value()}' if overlay and limit.value()>9 else ''
-        command.setText(' '.join(filter(None,['fastos game',opts,cap,'%command%'])))
+        command.setText(' '.join(filter(None,['fastos game','--low-ram' if low.isChecked() else '',opts,cap,'%command%'])))
         copy.setText('Kopioi Steamin käynnistyskomento')
     def save():
         QApplication.clipboard().setText(command.text())
         copy.setText('Kopioitu leikepöydälle')
+    low.toggled.connect(update)
     mode.currentIndexChanged.connect(update)
     limit.valueChanged.connect(update)
     copy.clicked.connect(save)
     update()
     parts.addWidget(copy)
     parts.addSpacing(6)
-    for caption,args in [('Näytä muistinkäyttö ja kuorma',[]),('Mittaa kuormaa 60 sekuntia',['60'])]:
+    for caption,args in [('Näytä muistinkäyttö ja kuorma',['memory']),('Mittaa kuormaa 60 sekuntia',['perf','60'])]:
         button=QPushButton(caption)
-        button.clicked.connect(lambda checked=False,a=args: launch(terminal('fastos','perf',*a)))
+        button.clicked.connect(lambda checked=False,a=args: launch(terminal('fastos',*a)))
         parts.addWidget(button)
     parts.addStretch()
     parts.addWidget(label('Käynnistä mittaus ja vaihda peliin. Tulokset jäävät pääteikkunaan.'))
@@ -117,7 +122,8 @@ def resources():
     total=info['MemTotal']/1048576
     avail=info['MemAvailable']/1048576
     disk=shutil.disk_usage('/').free/2**30
-    return f'RAM  {total-avail:.1f} / {total:.1f} GiB\nVapaana  {disk:.1f} GiB'
+    profile='Kevyt' if os.getenv('FASTOS_MEMORY_PROFILE')=='light' else 'Tavallinen'
+    return f'{profile} työpöytä\nRAM käytettävissä  {avail:.1f} GiB\nLevytilaa  {disk:.1f} GiB'
 
 def window():
     appwin=QWidget()
@@ -146,7 +152,7 @@ def window():
             'Steam-asennus on käytettävissä levylle asennetussa FastOSissa.' if LIVE else
             'Steamin käynnistysvalinta GameModelle ja MangoHudille\nfastos game %command%')),
         ('Suorituskyky',performance()),
-        ('Ääni',page('Ääni ja kuulokkeet','Valitse äänen ulostulo alapalkin kaiutinkuvakkeesta. EasyEffectsissä voit vaihtaa taajuuskorjaimen esiasetusta.',
+        ('Ääni',page('Ääni ja kuulokkeet','Valitse äänilaite yläpalkin kaiutinkuvakkeesta. EasyEffectsissä voit vaihtaa taajuuskorjaimen esiasetusta.',
             [('Avaa EasyEffects',['easyeffects']),('Näytä äänilaitteet',terminal('wpctl','status')),
              ('Käynnistä äänipalvelut uudelleen',terminal('fastos','audio'))],
             'Uudelleenkäynnistys keskeyttää äänen hetkeksi.')),
