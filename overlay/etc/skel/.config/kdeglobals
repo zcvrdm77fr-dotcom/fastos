@@ -1,0 +1,8 @@
+[General]
+ColorScheme=BreezeDark
+AccentColor=159,139,255
+fixed=JetBrains Mono,10,-1,5,50,0,0,0,0,0
+
+[KDE]
+LookAndFeelPackage=org.kde.breezedark.desktop
+AnimationDurationFactor=0.75

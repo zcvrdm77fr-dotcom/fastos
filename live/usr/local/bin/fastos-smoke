@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -eu
+[[ $(cat /sys/class/dmi/id/product_name) == FastOS-QA ]] || exit 0
+exec >/dev/ttyS0 2>&1
+echo FASTOS_USERSPACE
+for attempt in {1..105}; do
+    if pgrep -u fastos -x kwin_wayland >/dev/null &&
+       pgrep -u fastos -x plasmashell >/dev/null &&
+       systemctl is-active --quiet NetworkManager &&
+       [[ -b /dev/zram0 ]]; then
+        echo FASTOS_PLASMA_READY
+        exit 0
+    fi
+    if (( attempt % 12 == 0 )); then
+        systemctl --failed --no-pager
+        journalctl -b -u sddm -u fastos-live --no-pager -n 15
+    fi
+    sleep 5
+done
+exit 1

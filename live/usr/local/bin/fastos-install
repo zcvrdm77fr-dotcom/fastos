@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Online UEFI installation into existing partitions. No partitioner or mkfs here.
+set -euo pipefail
+export LC_ALL=C.UTF-8
+fail() { printf 'FastOS: %s\n' "$*" >&2; exit 1; }
+valid_user() { [[ $1 =~ ^[a-z][a-z0-9_]{0,30}$ && $1 != root && $1 != nobody ]]; }
+empty_root() {
+    local entry
+    for entry in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+        [[ -e $entry || -L $entry ]] || continue
+        [[ $entry == "$1/lost+found" && -d $entry && ! -L $entry ]] || return 1
+        [[ -z $(find "$entry" -mindepth 1 -print -quit) ]] || return 1
+    done
+}
+valid_partition() {
+    [[ $1 == /dev/* && -b $1 && $(lsblk -dnro TYPE "$1") == part &&
+       -z $(lsblk -nrpo MOUNTPOINTS "$1" | tr -d '[:space:]') &&
+       -z $(ls -A "/sys/class/block/${1##*/}/holders") ]]
+}
+field() { blkid -p -s "$2" -o value "$1"; }
+install_fastos() {
+    [[ $EUID == 0 && -e /run/fastos-live ]] || fail 'Käynnistä FastOS-livekuvasta ja käytä sudoa.'
+    [[ -d /sys/firmware/efi/efivars ]] || fail 'Asennus vaatii UEFI-käynnistyksen.'
+    echo 'FastOS • Verkkoasennus • UEFI'
+    echo 'Varmuuskopioi tiedostot. Tarvitset valmiin tyhjän ext4- tai Btrfs-osion sekä EFI-osion.'
+    echo 'Asennus lisää GRUBin ja UEFI-käynnistysmerkinnän. Käynnistysjärjestys voi muuttua.'
+    echo 'Osioita ei alusteta. Keskeytä ennen vahvistusta painamalla Ctrl+C.'
+    lsblk -e7 -o NAME,PATH,SIZE,FSTYPE,LABEL,MOUNTPOINTS,MODEL
+    read -r -p 'Tyhjän järjestelmäosion polku: ' rootdev
+    read -r -p 'EFI-osion polku: ' esp
+    rootdev=$(realpath -e -- "$rootdev")
+    esp=$(realpath -e -- "$esp")
+    valid_partition "$rootdev" && valid_partition "$esp" && [[ $rootdev != "$esp" ]] ||
+        fail 'Valitse kaksi eri, käytöstä irrotettua osiota.'
+    fs=$(field "$rootdev" TYPE)
+    [[ $fs == ext4 || $fs == btrfs ]] || fail 'Valitse ext4 tai Btrfs.'
+    [[ $(field "$esp" TYPE) == vfat && $(lsblk -dnro PARTTYPE "$esp" | tr A-F a-f) == c12a7328-f81f-11d2-ba4b-00a0c93ec93b ]] ||
+        fail 'EFI-osion on oltava GPT-levyn FAT-muotoinen ESP.'
+    ruuid=$(field "$rootdev" UUID)
+    euuid=$(field "$esp" UUID)
+    [[ -n $ruuid && -n $euuid ]] || fail 'UUID puuttuu.'
+    read -r -p 'Uusi käyttäjätunnus (pieniä kirjaimia ja numeroita): ' account
+    valid_user "$account" && ! getent passwd "$account" >/dev/null || fail 'Valitse vapaa tunnus.'
+    target=$(mktemp -d /mnt/fastos.XXXXXXXX)
+    probe=$(mktemp -d /mnt/esp.XXXXXXXX)
+    trap cleanup EXIT
+    mount -o ro,nosuid,nodev,noexec "$rootdev" "$target"
+    if [[ $fs == btrfs ]]; then
+        [[ $(findmnt -no FSROOT --mountpoint "$target") == / ]] || fail 'Btrfs-alitaltio ei käy.'
+        [[ $(btrfs filesystem show "$target" | grep -c 'devid ') == 1 ]] || fail 'Vain yhden laitteen Btrfs käy.'
+    fi
+    empty_root "$target" || fail 'Järjestelmäosio ei ole tyhjä.'
+    (( $(df -B1 --output=avail "$target" | tail -1) >= 30*1024**3 )) || fail 'Tarvitaan vähintään 30 GiB vapaata.'
+    mount -o ro,nosuid,nodev,noexec "$esp" "$probe"
+    [[ ! -e $probe/EFI/FastOS ]] || fail 'EFI/FastOS on jo olemassa.'
+    (( $(df -B1 --output=avail "$probe" | tail -1) >= 32*1024**2 )) || fail 'EFI-osiolla on liian vähän tilaa.'
+    printf '\nFastOS → %s (%s, %s)\nGRUB → %s/EFI/FastOS (%s)\n' "$rootdev" "$fs" "$ruuid" "$esp" "$euuid"
+    read -r -p "Vahvista kirjoittamalla ASENNA $rootdev: " answer
+    [[ $answer == "ASENNA $rootdev" ]] || fail 'Keskeytetty.'
+    [[ $(field "$rootdev" UUID) == "$ruuid" && $(field "$esp" UUID) == "$euuid" ]] || fail 'Levy vaihtui.'
+    systemctl start pacman-init.service
+    mount -o remount,rw,exec,dev,suid "$target"
+    mkdir "$target/efi"
+    umount "$probe"
+    mount -o ro,nosuid,nodev,noexec "$esp" "$target/efi"
+    [[ $(findmnt -no UUID --mountpoint "$target/efi") == "$euuid" && ! -e $target/efi/EFI/FastOS ]] ||
+        fail 'EFI-osion tarkistus epäonnistui.'
+    mount -o remount,rw,nosuid,nodev,noexec "$target/efi"
+    mapfile -t packages < /usr/share/fastos/packages
+    pacstrap -K "$target" "${packages[@]}"
+    genfstab -U "$target" > "$target/etc/fstab"
+    tar -xf /usr/share/fastos/desktop.tar -C "$target"
+    arch-chroot "$target" /bin/bash -eu -s -- "$account" <<'TARGET'
+ln -sfn /usr/share/zoneinfo/Europe/Helsinki /etc/localtime
+ln -sfn /usr/share/fastos/os-release /etc/os-release
+echo fastos > /etc/hostname
+sed -i -E 's/^#(fi_FI.UTF-8 UTF-8|en_US.UTF-8 UTF-8)$/\1/' /etc/locale.gen
+locale-gen
+echo LANG=fi_FI.UTF-8 > /etc/locale.conf
+echo KEYMAP=fi > /etc/vconsole.conf
+systemctl enable NetworkManager bluetooth sddm systemd-timesyncd
+systemctl set-default graphical.target
+useradd -m -G wheel -s /bin/bash "$1"
+echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-fastos-admin
+chmod 440 /etc/sudoers.d/10-fastos-admin
+visudo -c
+passwd -l root
+mkinitcpio -P
+TARGET
+    echo "Aseta käyttäjän $account salasana."
+    arch-chroot "$target" passwd "$account"
+    arch-chroot "$target" grub-install --target=x86_64-efi --efi-directory=/efi --bootloader-id=FastOS
+    arch-chroot "$target" grub-mkconfig -o /boot/grub/grub.cfg
+    [[ -s $target/efi/EFI/FastOS/grubx64.efi && -s $target/boot/grub/grub.cfg ]] || fail 'Käynnistystiedostot puuttuvat.'
+    sync
+    echo 'FastOS asennettu. Käynnistä uudelleen ja valitse UEFI-valikosta FastOS.'
+}
+cleanup() {
+    if mountpoint -q "$probe"; then umount "$probe"; fi
+    if mountpoint -q "$target"; then umount -R "$target"; fi
+    rmdir "$probe" "$target"
+}
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then install_fastos; fi

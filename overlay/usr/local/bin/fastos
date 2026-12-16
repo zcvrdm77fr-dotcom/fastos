@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+case "${1:-center}" in
+    center) exec fastos-center ;;
+    status)
+        echo 'FastOS • laitteisto'
+        uname -srmo
+        lscpu | grep -E 'Model name|Mallinimi|CPU\(s\)' || true
+        lspci -k | grep -EA3 'VGA|3D controller|Display controller' || true
+        free -h
+        zramctl
+        lsblk -e7 -o NAME,MODEL,SIZE,FSTYPE,MOUNTPOINTS
+        if [[ -d /sys/firmware/efi ]]; then efibootmgr || true; fi
+        wpctl status || true
+        ;;
+    disks)
+        lsblk -e7 -o NAME,PATH,SIZE,MODEL,FSTYPE,MOUNTPOINTS
+        sudo nvme list
+        for drive in /dev/nvme[0-9]*n[0-9]* /dev/sd?; do
+            [[ -b $drive && $(lsblk -dnro TYPE "$drive") == disk ]] || continue
+            sudo smartctl -H -A "$drive" || echo "Tarkista SMART-raportti: $drive"
+        done
+        sudo journalctl -k -b --no-pager -g 'I/O error|nvme.*(timeout|reset|abort)|ata[0-9]+.*error' -n 40 || true
+        ;;
+    audio)
+        systemctl --user restart pipewire.service pipewire-pulse.service wireplumber.service
+        wpctl status
+        ;;
+    game)
+        shift
+        (( $# > 0 )) || { echo 'fastos game <komento> [argumentit...]' >&2; exit 2; }
+        exec gamemoderun mangohud "$@"
+        ;;
+    gaming)
+        [[ ! -e /run/fastos-live ]] || { echo 'Asenna FastOS ensin. USB-istunnon muutokset eivät säily.'; exit 1; }
+        case ${2:-} in
+            amd) vulkan=lib32-vulkan-radeon ;;
+            intel) vulkan=lib32-vulkan-intel ;;
+            *) echo 'Valitse näytönohjain. Käytä fastos gaming amd tai fastos gaming intel.'; exit 2 ;;
+        esac
+        echo 'Otetaan käyttöön Archin multilib ja asennetaan Steam, 32-bittinen Vulkan, GameMode ja MangoHud.'
+        read -r -p 'Jatketaanko? [k/E] ' answer
+        [[ $answer == k || $answer == K ]] || exit 0
+        if ! pacman-conf --repo-list | grep -qx multilib; then
+            sudo cp -an /etc/pacman.conf /etc/pacman.conf.before-fastos
+            printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null
+        fi
+        sudo pacman -Syu --needed "$vulkan" lib32-mesa lib32-gamemode lib32-mangohud steam
+        echo 'Steamin pelikohtainen käynnistyskomento: fastos game %command%'
+        ;;
+    update)
+        [[ ! -e /run/fastos-live ]] || { echo 'Päivitys on asennetulle järjestelmälle.'; exit 1; }
+        sudo pacman -Syu
+        ;;
+    *) echo 'fastos {center|status|disks|audio|game|gaming|update}' >&2; exit 2 ;;
+esac

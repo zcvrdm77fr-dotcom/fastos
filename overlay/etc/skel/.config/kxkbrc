@@ -1,0 +1,5 @@
+[Layout]
+Use=true
+LayoutList=fi,us
+Options=grp:alt_shift_toggle
+ResetOldOptions=true

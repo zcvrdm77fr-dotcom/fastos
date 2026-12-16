@@ -1,0 +1,8 @@
+NAME="FastOS"
+PRETTY_NAME="FastOS"
+ID=fastos
+ID_LIKE=arch
+BUILD_ID=rolling
+HOME_URL="https://github.com/zcvrdm77fr-dotcom/fastos"
+SUPPORT_URL="https://github.com/zcvrdm77fr-dotcom/fastos/issues"
+LOGO=fastos

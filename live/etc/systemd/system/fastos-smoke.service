@@ -1,0 +1,9 @@
+[Unit]
+Description=Report desktop readiness to the FastOS test VM
+After=fastos-live.service
+ConditionVirtualization=vm
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/fastos-smoke
+TimeoutStartSec=10min

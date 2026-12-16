@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""FastOS control center. Never run the GUI itself as root."""
+from pathlib import Path
+import platform
+import shutil
+import sys
+import subprocess
+from PyQt6.QtCore import QTimer
+from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton, QVBoxLayout,
+                             QHBoxLayout, QStackedWidget, QButtonGroup, QMessageBox)
+
+LIVE = Path('/run/fastos-live').exists()
+THEME = """
+QWidget {background:#0d0e18; color:#ececf6; font:10pt "Noto Sans";}
+QLabel#brand {color:#b4a1ff; font-size:22pt; font-weight:800;}
+QLabel#title {font-size:19pt; font-weight:700;}
+QLabel#muted {color:#b8bad0;}
+QLabel#status {color:#70e1d1; font-size:9pt; font-weight:600;}
+QPushButton {text-align:left; background:#1b1d30; border:1px solid #30334a;
+             border-radius:9px; padding:11px 15px; font-weight:600;}
+QPushButton[nav="true"] {background:transparent; color:#c1c3d6; border-color:transparent;}
+QPushButton:hover, QPushButton:focus {border-color:#9c85f5; background:#25243a;}
+QPushButton:checked {background:#302750; color:#dddaff;}
+QPushButton#primary {background:#b4a1ff; color:#120c29;}
+QPushButton#primary:hover {background:#cec0ff;}
+"""
+
+def label(text, style='muted'):
+    widget=QLabel(text)
+    widget.setObjectName(style)
+    widget.setWordWrap(True)
+    return widget
+
+def terminal(*args):
+    return ['konsole','--hold','-e',*args]
+
+def launch(cmd):
+    try:
+        subprocess.Popen(cmd, start_new_session=True)
+    except OSError as err:
+        QMessageBox.warning(None, 'FastOS', str(err))
+
+def page(title, intro, actions, tip):
+    panel=QWidget()
+    parts=QVBoxLayout(panel)
+    parts.setContentsMargins(18,0,0,0)
+    parts.setSpacing(11)
+    parts.addWidget(label(title,'title'))
+    parts.addWidget(label(intro))
+    parts.addSpacing(8)
+    for i,(caption,command) in enumerate(actions):
+        button=QPushButton(caption)
+        if i==0:
+            button.setObjectName('primary')
+        button.clicked.connect(lambda checked=False, cmd=command: launch(cmd))
+        parts.addWidget(button)
+    parts.addStretch()
+    parts.addWidget(label(tip))
+    return panel
+
+def resources():
+    info={k:int(v.split()[0]) for k,v in
+          (row.split(':',1) for row in Path('/proc/meminfo').read_text().splitlines())}
+    total=info['MemTotal']/1048576
+    avail=info['MemAvailable']/1048576
+    disk=shutil.disk_usage('/').free/2**30
+    return f'RAM  {total-avail:.1f} / {total:.1f} GiB\nVapaana  {disk:.1f} GiB'
+
+def window():
+    appwin=QWidget()
+    appwin.setWindowTitle('FastOS')
+    appwin.setWindowIcon(QIcon.fromTheme('fastos'))
+    appwin.resize(810,505)
+    layout=QHBoxLayout(appwin)
+    layout.setContentsMargins(28,26,30,26)
+    nav=QVBoxLayout()
+    nav.setSpacing(8)
+    nav.addWidget(label('FastOS','brand'))
+    nav.addWidget(label('USB  /  LIVE' if LIVE else 'ARCH  /  ROLLING','status'))
+    nav.addSpacing(21)
+    stack=QStackedWidget()
+    group=QButtonGroup(appwin)
+    pages=[
+        ('Työpöytä',page('Tervetuloa FastOSiin','Avaa sovellukset Meta-näppäimellä. Alt + välilyönti tuo esiin KRunner-haun.',
+            [('Avaa järjestelmäasetukset',['systemsettings']),('Avaa tiedostot',['dolphin']),
+             ('Avaa pääte',['konsole']),('Näytä laitteisto',terminal('fastos','status'))],
+            'Live-istunnon tiedostot ja asetukset katoavat sammutuksessa.' if LIVE else
+            'Avaa tämä näkymä sovellusvalikosta tai komennolla fastos.')),
+        ('Pelit',page('Pelit ja suorituskyky','Tarkista ensin Vulkan-ajuri. Valitse Steamille näytönohjaimen valmistaja prosessorista riippumatta.',
+            [('Tarkista Vulkan',terminal('vulkaninfo','--summary')),('Testaa GameMode',terminal('gamemoded','-t'))]+
+            ([] if LIVE else [('Asenna Steam · AMD Radeon',terminal('fastos','gaming','amd')),
+                                ('Asenna Steam · Intel',terminal('fastos','gaming','intel'))]),
+            'Steam-asennus on käytettävissä levylle asennetussa FastOSissa.' if LIVE else
+            'Steamin käynnistysvalinta GameModelle ja MangoHudille\nfastos game %command%')),
+        ('Ääni',page('Ääni ja kuulokkeet','Valitse äänen ulostulo alapalkin kaiutinkuvakkeesta. EasyEffectsissä voit vaihtaa taajuuskorjaimen esiasetusta.',
+            [('Avaa EasyEffects',['easyeffects']),('Näytä äänilaitteet',terminal('wpctl','status')),
+             ('Käynnistä äänipalvelut uudelleen',terminal('fastos','audio'))],
+            'Uudelleenkäynnistys keskeyttää äänen hetkeksi.')),
+        ('Huolto',page('Levyt ja järjestelmä','Tarkista levyjen kunto ja tämän käynnistyksen levyvirheet. Jos SSD katoaa välillä, varmuuskopioi tiedostot ennen asennusta.',
+            [('Lue SMART-tiedot ja levyvirheet',terminal('fastos','disks')),
+             ('Avaa resurssien seuranta',terminal('btop'))]+
+            ([] if LIVE else [('Päivitä järjestelmä',terminal('fastos','update'))]),
+            'Käytössä oleva ydin  ·  '+platform.release()))]
+    if LIVE:
+        pages.append(('Asennus',page('Asenna FastOS','Käynnistä UEFI-tilassa ja yhdistä verkkoon. Tarvitset tyhjän ext4- tai Btrfs-osion (vähintään 30 GiB vapaata) sekä FAT32 EFI-osion.',
+            [('Näytä levyt',terminal('lsblk','-o','NAME,PATH,SIZE,MODEL,FSTYPE,MOUNTPOINTS')),
+             ('Avaa KDE:n osionhallinta',['partitionmanager']),
+             ('Käynnistä asennus',terminal('sudo','/usr/local/bin/fastos-install'))],
+            'Ota varmuuskopio ensin. Asennin ei alusta osioita. Osionhallinnan muutokset voivat poistaa tietoja.')))
+    for i,(name,panel) in enumerate(pages):
+        stack.addWidget(panel)
+        btn=QPushButton(name)
+        btn.setCheckable(True)
+        btn.setProperty('nav',True)
+        btn.setFixedWidth(185)
+        group.addButton(btn,i)
+        btn.clicked.connect(lambda checked=False,index=i: stack.setCurrentIndex(index))
+        nav.addWidget(btn)
+    group.button(0).setChecked(True)
+    nav.addStretch()
+    status=label(resources())
+    nav.addWidget(status)
+    timer=QTimer(appwin)
+    timer.timeout.connect(lambda:status.setText(resources()))
+    timer.start(4000)
+    layout.addLayout(nav)
+    layout.addWidget(stack,1)
+    return appwin
+
+if __name__=='__main__':
+    app=QApplication(sys.argv)
+    app.setStyle('Fusion')
+    app.setStyleSheet(THEME)
+    main=window()
+    main.show()
+    sys.exit(app.exec())

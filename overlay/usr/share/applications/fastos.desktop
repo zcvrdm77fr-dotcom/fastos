@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=FastOS
+Comment=Järjestelmä, pelit ja laitteet
+Exec=/usr/local/bin/fastos-center
+Icon=fastos
+Categories=System;Settings;
+StartupNotify=true

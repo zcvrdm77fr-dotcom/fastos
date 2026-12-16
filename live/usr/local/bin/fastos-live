@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if ! id fastos >/dev/null 2>&1; then
+    useradd --create-home --shell /bin/bash --groups wheel fastos
+    passwd -d fastos
+fi
+passwd -l root
+ln -sfn /usr/share/fastos/os-release /etc/os-release
+touch /run/fastos-live

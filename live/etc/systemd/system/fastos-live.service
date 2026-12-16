@@ -1,0 +1,9 @@
+[Unit]
+Description=Prepare FastOS live account and desktop
+Before=sddm.service display-manager.service getty@tty1.service
+After=local-fs.target systemd-sysusers.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/fastos-live
+RemainAfterExit=yes

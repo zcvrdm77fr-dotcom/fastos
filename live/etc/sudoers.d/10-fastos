@@ -1,0 +1,2 @@
+# Ephemeral ISO only. Never copied to a target disk.
+fastos ALL=(ALL:ALL) NOPASSWD: ALL

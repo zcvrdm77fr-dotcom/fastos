@@ -1,0 +1,5 @@
+/out/
+*.iso
+*.iso.sig
+__pycache__/
+*.pyc

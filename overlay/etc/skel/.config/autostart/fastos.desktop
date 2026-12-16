@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=FastOS
+Exec=/usr/local/bin/fastos-session
+OnlyShowIn=KDE;
