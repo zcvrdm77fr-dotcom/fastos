@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'legacy/**']
+    paths-ignore: ['**.md', 'legacy/**', 'docs/**']
 permissions:
   contents: read
 concurrency:
@@ -24,7 +24,8 @@ jobs:
           mkdir -p out
           docker run --rm --privileged -v "$PWD:/src:ro" -v "$PWD/out:/out" \
             -w /src -e OUTDIR=/out archlinux:base-devel bash -euc '
-              pacman -Sy --noconfirm archlinux-keyring
+              pacman-key --init
+              pacman -Sy --needed --noconfirm archlinux-keyring
               pacman -Su --needed --noconfirm archiso python
               bash build-fastos-iso.sh
             '
@@ -42,4 +43,16 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends qemu-system-x86 seabios ovmf
-          bash tests/boot.sh out/*.iso
+          if [[ -c /dev/kvm ]] && getent group kvm >/dev/null; then
+            sudo -u "$USER" -g kvm bash tests/boot.sh out/*.iso
+          else
+            bash tests/boot.sh out/*.iso
+          fi
+      - name: Save VM screen on failure
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: boot-debug
+          path: boot.ppm
+          if-no-files-found: ignore
+          retention-days: 2

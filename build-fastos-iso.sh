@@ -49,6 +49,7 @@ iso_publisher='FastOS project'
 iso_application='FastOS Live x86_64'
 airootfs_image_type='squashfs'
 airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '8' '-b' '1M')
+file_permissions["/etc/sudoers.d"]="0:0:750"
 file_permissions["/etc/sudoers.d/10-fastos"]="0:0:440"
 PROFILE
 for bin in "$root"/usr/local/bin/fastos*; do
