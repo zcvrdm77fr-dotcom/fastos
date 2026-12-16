@@ -1,0 +1,45 @@
+name: FastOS ISO
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'legacy/**']
+permissions:
+  contents: read
+concurrency:
+  group: fastos-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Validate source
+        run: bash tests/check.sh
+      - name: Build on Arch
+        run: |
+          mkdir -p out
+          docker run --rm --privileged -v "$PWD:/src:ro" -v "$PWD/out:/out" \
+            -w /src -e OUTDIR=/out archlinux:base-devel bash -euc '
+              pacman -Sy --noconfirm archlinux-keyring
+              pacman -Su --needed --noconfirm archiso python
+              bash build-fastos-iso.sh
+            '
+      - name: Verify image
+        run: cd out && sha256sum --check SHA256SUMS
+      - name: Upload ISO and checksums
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: FastOS-x86_64-${{ github.run_number }}
+          path: out/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Boot the live desktop without a disk
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 seabios ovmf
+          bash tests/boot.sh out/*.iso
