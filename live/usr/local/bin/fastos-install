@@ -78,6 +78,17 @@ sed -i -E 's/^#(fi_FI.UTF-8 UTF-8|en_US.UTF-8 UTF-8)$/\1/' /etc/locale.gen
 locale-gen
 echo LANG=fi_FI.UTF-8 > /etc/locale.conf
 echo KEYMAP=fi > /etc/vconsole.conf
+# pacstrap compiled schemas before the FastOS overlay was unpacked.
+glib-compile-schemas /usr/share/glib-2.0/schemas
+test -s /usr/share/wayland-sessions/gnome.desktop
+# Seed only a fresh greeter. SDDM remembers subsequent choices including Plasma.
+sddm_home=$(getent passwd sddm | cut -d: -f6)
+test -n "$sddm_home"
+if [[ ! -e $sddm_home/state.conf ]]; then
+    install -d -o sddm -g sddm -m750 "$sddm_home"
+    printf '[Last]\nSession=/usr/share/wayland-sessions/gnome.desktop\n' > "$sddm_home/state.conf"
+    chown sddm:sddm "$sddm_home/state.conf"
+fi
 systemctl enable NetworkManager bluetooth sddm systemd-timesyncd
 systemctl set-default graphical.target
 getent group gamemode >/dev/null || systemd-sysusers

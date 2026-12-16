@@ -27,6 +27,13 @@ wireplumber
 alsa-utils
 easyeffects
 lsp-plugins-lv2
+gnome-shell
+gnome-session
+gnome-settings-daemon
+gnome-control-center
+gnome-shell-extensions
+gnome-keyring
+xdg-desktop-portal-gnome
 plasma-desktop
 plasma-workspace
 plasma-pa

@@ -53,18 +53,32 @@ grep -qx 'renice=4' "$root/etc/skel/.config/gamemode.ini"
 grep -qx 'Indexing-Enabled=false' "$root/etc/skel/.config/baloofilerc"
 bash tests/gaming.sh
 bash tests/memory.sh
-for pkg in linux plasma-desktop pipewire-pulse sddm networkmanager zram-generator; do
+grep -qx 'Session=gnome.desktop' "$root/etc/sddm.conf.d/10-fastos.conf"
+test -x "$root/etc/systemd/user-environment-generators/80-fastos-memory"
+sh -n "$root/etc/systemd/user-environment-generators/80-fastos-memory"
+for pkg in linux gnome-session gnome-shell gnome-shell-extensions gnome-control-center plasma-desktop pipewire-pulse sddm networkmanager zram-generator; do
     grep -qx "$pkg" "$profile/packages.x86_64"
 done
 python3 - "$root" <<'PY'
 from pathlib import Path
-import json,sys,tarfile
+import json,re,sys,tarfile
 root=Path(sys.argv[1])
 with tarfile.open(root/'usr/share/fastos/desktop.tar') as desktop:
     names=desktop.getnames()
     assert './usr/local/bin/fastos-center' in names
     for entry in ['etc/xdg/plasma-workspace/env/fastos-memory.sh','usr/share/wallpapers/FastOS/aurora-hd.png']:
         assert './'+entry in names and (root/entry).is_file()
+    theme='usr/share/themes/MacTahoe-Dark/gnome-shell'
+    css=(root/theme/'gnome-shell.css').read_text()
+    assert '#panel' in css and '.quick-settings' in css
+    assets=re.findall(r'url\("(assets/[^"]+)"\)', css)
+    assert assets
+    override='usr/share/glib-2.0/schemas/95_fastos.gschema.override'
+    prefs=(root/override).read_text()
+    assert "name='MacTahoe-Dark'" in prefs and "enabled-extensions=['user-theme@gnome-shell-extensions.gcampax.github.com']" in prefs
+    for entry in [override,'usr/share/licenses/MacTahoe-Dark/COPYING',theme+'/gnome-shell.css',
+                  'etc/systemd/user-environment-generators/80-fastos-memory',*(theme+'/'+item for item in assets)]:
+        assert desktop.extractfile('./'+entry).read() == (root/entry).read_bytes()
     assert not any('sudoers' in n or 'sddm.conf' in n or 'fastos-live' in n or '__pycache__' in n for n in names)
 presets=list((root/'etc/skel/.config/easyeffects/output').glob('*.json'))
 assert len(presets)==8

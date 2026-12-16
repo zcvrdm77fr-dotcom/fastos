@@ -20,9 +20,12 @@ qemu-system-x86_64 "${args[@]}" -machine q35 -smp 2 -m 8192 -vga virtio -display
     -smbios type=1,product=FastOS-QA -cdrom "$1" &
 vm=$!
 trap 'kill "$vm" 2>/dev/null || true; cat "$log"; rm -rf "$scratch"' EXIT
+ready=FASTOS_MACTAHOE_READY
+# Older comparison ISOs report readiness from Plasma.
+if [[ ${LABEL:-} == previous ]]; then ready='FASTOS_(PLASMA|MACTAHOE)_READY'; fi
 for tick in {1..750}; do
     kill -0 "$vm" || exit 1
-    if grep -q '^FASTOS_PLASMA_READY' "$log"; then
+    if grep -Eq "^$ready" "$log"; then
         elapsed=$(( $(date +%s%3N) - started ))
         echo "FASTOS_BOOT image=${LABEL:-current} accel=${args[1]} ms=$elapsed bytes=$(stat -c %s "$1")"
         if [[ -n ${BOOT_RESULTS:-} ]]; then
@@ -48,5 +51,5 @@ PYMON
     fi
     sleep 1
 done
-echo 'Timed out before Plasma reported readiness.' >&2
+echo 'Timed out before the desktop reported readiness.' >&2
 exit 1

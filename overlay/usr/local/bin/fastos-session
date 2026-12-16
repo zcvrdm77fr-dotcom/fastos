@@ -2,7 +2,7 @@
 set -eu
 state="${XDG_STATE_HOME:-$HOME/.local/state}/fastos"
 mkdir -p "$state"
-if [[ ! -e $state/desktop-v1 ]]; then
+if [[ :${XDG_CURRENT_DESKTOP:-}: != *:GNOME:* && ! -e $state/desktop-v1 ]]; then
     wall=/usr/share/wallpapers/FastOS/aurora.png
     if [[ ${FASTOS_MEMORY_PROFILE:-normal} == light && -r ${wall%.png}-hd.png ]]; then
         wall=${wall%.png}-hd.png

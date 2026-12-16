@@ -23,6 +23,11 @@ cp -a -- "$releng" "$profile"
 root=$profile/airootfs
 files=$work/desktop
 cp -a "$repo/overlay" "$files"
+# Only the upstream Shell subtree. No network or third-party installer at login.
+theme="$repo/vendor/mactahoe/MacTahoe-Dark-shell.tar.xz"
+printf '%s  %s\n' 7c4f1c1b8a1bb072cac27dd2fe639f3b95c942a18b65c5c4dd7b45b4b4e0c887 "$theme" | sha256sum -c -
+mkdir -p "$files/usr/share/themes"
+tar -xJf "$theme" --no-same-owner -C "$files/usr/share/themes"
 wall=$files/usr/share/wallpapers/FastOS
 mkdir -p "$wall"
 pixels=3840
@@ -58,6 +63,7 @@ iso_publisher='FastOS project'
 iso_application='FastOS Live x86_64'
 airootfs_image_type='squashfs'
 airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '8' '-b' '1M')
+file_permissions["/etc/systemd/user-environment-generators/80-fastos-memory"]="0:0:755"
 file_permissions["/etc/sudoers.d"]="0:0:750"
 file_permissions["/etc/sudoers.d/10-fastos"]="0:0:440"
 PROFILE
@@ -87,7 +93,7 @@ done
 printf 'fastos-live\n' > "$root/etc/hostname"
 printf 'KEYMAP=fi\n' > "$root/etc/vconsole.conf"
 ln -sfn /usr/share/zoneinfo/Europe/Helsinki "$root/etc/localtime"
-printf 'FastOS live | KDE Plasma | fastos-center\n' > "$root/etc/motd"
+printf 'FastOS live | GNOME · MacTahoe Dark | fastos-center\n' > "$root/etc/motd"
 # Keep the bootloader, kernel, mirror hooks and initramfs layout from this archiso version.
 if [[ $dry == 1 ]]; then
     printf 'Profile ready: %s\n' "$profile"
