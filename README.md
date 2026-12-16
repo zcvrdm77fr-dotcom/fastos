@@ -14,9 +14,9 @@ FastOS on itsenäinen Arch-pohjainen Linux-jakelu pelaamiseen ja päivittäiseen
 
 ![FastOS-hallintakeskuksen työpöytänäkymä](docs/center.png)
 
-FastOSin hallintakeskus avautuu ensimmäisellä kirjautumisella. Löydät sen myöhemmin sovellusvalikosta nimellä **FastOS** tai päätteestä komennolla `fastos`. Kuvassa on käyttöliittymän paikallinen Qt-esikatselu.
+Avaa hallintakeskus sovellusvalikosta nimellä **FastOS** tai päätteestä komennolla `fastos`. USB-kokeilussa se avautuu automaattisesti. Kuvassa on käyttöliittymän paikallinen Qt-esikatselu.
 
-- **Työpöytä** käyttää tummaa Breeze-teemaa, kolmea virtuaalityöpöytää ja FastOSin omaa 4K-taustakuvaa. Alt + Shift vaihtaa suomalaisen ja yhdysvaltalaisen näppäimistön välillä.
+- **Työpöytä** käyttää tummaa Breeze-teemaa, kolmea virtuaalityöpöytää ja FastOSin omaa taustakuvaa. Alt + Shift vaihtaa suomalaisen ja yhdysvaltalaisen näppäimistön välillä.
 - **Pelit** sisältää Vulkanin ja GameModen testit. Mesa, RADV, Intel Vulkan, GameMode ja MangoHud ovat mukana. Steam on valinnainen asennuksen jälkeen. NVIDIA:n omia ajureita ei toimiteta.
 - **Suorituskyky** luo pelikohtaisen Steam-komennon. Voit rajata ruutunopeuden, nähdä ruutuajat tai käynnistää pelin kokonaan ilman MangoHudia. Kuormamittari toimii myös erikseen.
 - **Ääni** käyttää PipeWireä ja WirePlumberia. EasyEffectsille toimitetaan kahdeksan taajuuskorjainasetusta.
@@ -24,7 +24,19 @@ FastOSin hallintakeskus avautuu ensimmäisellä kirjautumisella. Löydät sen my
 
 Zram pakkaa sivut muistissa zstd:llä. Laitteen enimmäiskoko on fyysisen RAM-muistin määrä, kuitenkin enintään 8 GiB. Tila otetaan käyttöön tarpeen mukaan. Pelikohtaiset muutokset voi ottaa käyttöön erikseen.
 
-### Kevyempi työpöytä
+### Pelaaminen 8 Gt:n koneella
+
+Kun Linux ilmoittaa fyysisen muistin määräksi enintään 8 GiB, FastOS ottaa kevyen profiilin käyttöön kirjautuessa. Esimerkiksi 7,7 GiB kuuluu tähän ryhmään. Hetkellinen kuorma tai zramin koko ei vaikuta valintaan.
+
+- Plasma lataa pienoisohjelmien laajennetut näkymät vasta avatessa. Ensimmäinen avaus voi kestää hieman pidempään. Itse asetettu `PLASMA_PRELOAD_POLICY` säilyy.
+- Uusi käyttäjä saa ensimmäisellä kirjautumisella 1920 × 1080 -taustakuvan 4K-kuvan sijaan. Myöhempi profiilin vaihto säilyttää käyttäjän taustakuvan.
+- Asennetun järjestelmän hallintakeskus käynnistyy vain pyydettäessä. FastOS ei sulje avoimia sovelluksia tai muuta järjestelmän muistin loppumiseen liittyviä suojauksia.
+
+Tarkista nykyinen profiili komennolla `fastos memory`. Näet käytettävissä olevan muistin, zramin ja enintään viisi eniten muistia käyttävää omaa prosessia. PSS jakaa yhteisten muistisivujen kustannuksen prosessien kesken. Saman sovelluksen eri prosessit näkyvät erikseen. Mittaus toimii ilman taustapalvelua.
+
+Voit valita profiilin komennoilla `fastos memory light` ja `fastos memory normal`. Komento `fastos memory auto` palauttaa automaattisen valinnan. Kirjaudu muutoksen jälkeen ulos ja takaisin sisään.
+
+### Työpöydän muut oletukset
 
 Uusi käyttäjä aloittaa tyhjällä Plasma-istunnolla. Aiemman istunnon ohjelmat eivät avaudu itsestään. Baloon tiedostoindeksi ja KWin-sumennus ovat pois päältä ja animaatioiden kesto on puolet KDE:n normaalista. Sovellushaku toimii edelleen. Indeksoitua tiedostohakua varten voit ottaa tiedostohaun käyttöön KDE:n järjestelmäasetuksista. Myös istunnon palautus ja sumennus ovat muutettavissa siellä.
 
@@ -76,6 +88,7 @@ Aja asennuksen jälkeen näytönohjaimellesi sopiva komento. RX 580 käyttää A
 | `fastos gaming amd` | Steam ja 32-bittinen RADV |
 | `fastos gaming intel` | Steam ja 32-bittinen Intel Vulkan |
 | `fastos game %command%` | Steamin pelikohtainen käynnistysvalinta GameModelle ja MangoHudille |
+| `fastos game --low-ram --stats %command%` | Kokeile pelikohtaista muistiasetusta ja näytä mittarit |
 | `fastos game --stats %command%` | Näytä FPS, ruutuaika, CPU, GPU, RAM ja VRAM |
 | `fastos game --stats --fps 60 %command%` | Sama mittaristo sekä 60 FPS:n raja |
 | `fastos game --no-hud %command%` | Käynnistä peli GameModella ilman FastOSin lisäämää MangoHudia |
@@ -85,6 +98,12 @@ Aja asennuksen jälkeen näytönohjaimellesi sopiva komento. RX 580 käyttää A
 | `fastos disks` | Levyjen kunto ja tämän käynnistyksen levyvirheet |
 | `fastos audio` | Käynnistää oman äänipalvelun uudelleen |
 | `fastos update` | Päivittää Arch-paketit komennolla `pacman -Syu` |
+
+### Kokeile pelikohtaista muistiasetusta
+
+**Suorituskyky → Kokeile pienempää muistinkulutusta pelissä** lisää komentoon valinnan `--low-ram`. Se asettaa glibc:n muistialueiden enimmäismääräksi neljä (`MALLOC_ARENA_MAX=4`) käynnistettävälle ohjelmalle ja sen lapsiprosesseille, jos käyttäjä ei ole jo asettanut arvoa. Pelin RAM-määrää ei rajata. Vaikutus riippuu pelin muistinhallinnasta, ja monisäikeinen peli voi hidastua. Valinta on oletuksena pois päältä.
+
+Vertaa samaa kohtausta ensin komennolla `fastos game --stats %command%`, sitten komennolla `fastos game --low-ram --stats %command%`. Pidä muut asetukset samoina. Poista `--low-ram`, jos hyötyä ei näy tai ruutuajat heikkenevät.
 
 ### Testaa oma peli
 
@@ -100,7 +119,7 @@ FastOS lisää uuden käyttäjän `gamemode`-ryhmään. GameMode pyytää rekist
 
 ### Päivitys aiemmasta FastOSista
 
-Pacman päivittää Arch-paketit. FastOSin työkaluja ja oletusasetuksia ei vielä jaeta pacman-pakettina. Aiemmin asennettu FastOS voi ottaa uuden pelikäynnistimen ja mittarin käyttöön ilman uutta levyosiota. Suorita seuraavat komennot uuden lähdekoodin juuressa **asennetussa FastOSissa** tavallisena käyttäjänä. Komennot varmuuskopioivat vanhat FastOS-ohjelmat ja säilyttävät olemassa olevan GameMode-asetustiedoston.
+Pacman päivittää Arch-paketit. FastOSin työkaluja ja oletusasetuksia ei vielä jaeta pacman-pakettina. Aiemmin asennettu FastOS voi ottaa muistiprofiilin, uuden pelikäynnistimen ja mittarin käyttöön ilman uutta levyosiota. Suorita seuraavat komennot uuden lähdekoodin juuressa **asennetussa FastOSissa** tavallisena käyttäjänä. Komennot varmuuskopioivat vanhat FastOS-ohjelmat ja säilyttävät olemassa olevan GameMode-asetustiedoston.
 
 ```bash
 bash -eu <<'FASTOS'
@@ -112,7 +131,10 @@ echo "$backup"
 cp -a /usr/local/bin/fastos* "$backup/"
 mkdir -p "$HOME/.config"
 cp -n overlay/etc/skel/.config/gamemode.ini "$HOME/.config/"
-sudo install -m755 overlay/usr/local/bin/fastos{,-center,-perf} /usr/local/bin/
+profile=/etc/xdg/plasma-workspace/env/fastos-memory.sh
+if test -f "$profile"; then cp -a "$profile" "$backup/"; fi
+sudo install -Dm644 "overlay$profile" "$profile"
+sudo install -m755 overlay/usr/local/bin/fastos{,-center,-perf,-session} /usr/local/bin/
 sudo usermod -aG gamemode "$(id -un)"
 FASTOS
 ```
@@ -135,7 +157,7 @@ sha256sum -c SHA256SUMS
 
 - `FASTOS_DRYRUN=1 bash build-fastos-iso.sh` luo vain profiilin. `WORKDIR` valitsee työtilan emohakemiston ja `OUTDIR` tuloshakemiston. Jokainen ajo luo yksilöllisen alihakemiston.
 - [packages/desktop](packages/desktop) määrittää asennettavat paketit. [overlay](overlay) kopioituu sekä live-kuvaan että asennukseen. [live](live) sisältää ainoastaan käynnistysmedian asetuksia, asentimen ja testipalvelun.
-- [Käynnistystesti](tests/boot.sh) käynnistää kuvan QEMUssa ilman verkkoa ja kiintolevyä. Anna OVMF-laiteohjelmiston polku tarvittaessa ympäristömuuttujalla `OVMF`. Testi odottaa KWin Waylandia, Plasmaa, NetworkManageria ja zramia.
+- [Käynnistystesti](tests/boot.sh) käynnistää kuvan QEMUssa ilman verkkoa ja kiintolevyä. Anna OVMF-laiteohjelmiston polku tarvittaessa ympäristömuuttujalla `OVMF`. Testikoneella on 8 GiB RAM-muistia. Testi odottaa KWin Waylandia, Plasmaa, NetworkManageria ja zramia sekä tarkistaa kevyen profiilin ja esilatausasetuksen Plasma-prosessista.
 - Merkintä `[benchmark]` päähaaraan pusketun viimeisen commitin viestissä pyytää vertailua. Jos edeltävälle commitille on saatavilla onnistunut ISO ja KVM on käytössä, testi käynnistää molemmat kuvat vuorotellen kolme kertaa. Aika sisältää UEFI:n ja valikon. Testi havaitsee käynnissä olevat työpöytäprosessit viiden sekunnin välein. Se ei mittaa pelien FPS:ää tai asennetun koneen käynnistystä.
 - Aiempi [Debian-rakennusskripti](legacy/build-debian-iso.sh) on tallessa historiatietona. Arch-koonti ei suorita sitä.
 

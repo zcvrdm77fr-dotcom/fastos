@@ -28,6 +28,7 @@ mkdir -p "$wall"
 pixels=3840
 if [[ $dry == 1 ]]; then pixels=640; fi
 python3 "$repo/scripts/aurora.py" "$wall/aurora.png" "$pixels"
+python3 "$repo/scripts/aurora.py" "$wall/aurora-hd.png" "$((pixels / 2))"
 skel=$files/etc/skel
 mkdir -p "$skel"/{.config,.local/share}/easyeffects/output
 python3 "$repo/scripts/presets.py" "$skel/.config/easyeffects/output" "$skel/.local/share/easyeffects/output"

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only, on-demand sampling. No service, telemetry or privileged access."""
 from pathlib import Path
+import os
 import sys
 import time
 
@@ -11,7 +12,7 @@ MIB = 1024**2
 def read(path):
     try:
         return path.read_text().strip()
-    except OSError:
+    except (OSError, UnicodeError):
         return ''
 
 def number(path):
@@ -75,7 +76,32 @@ def report(samples, duration):
     if not any(k.endswith(' GPU') for k in last):
         print('GPU-kuormaa ei saatu ajurilta. Käytä pelissä MangoHudia.')
 
+def memory_users():
+    # PSS apportions shared pages. Read it only on request, never each second.
+    processes = []
+    for path in PROC.glob('[0-9]*'):
+        try:
+            if path.stat().st_uid != os.getuid():
+                continue
+        except OSError:
+            continue
+        name = read(path/'comm')
+        if not name or not name.isprintable():
+            continue
+        for line in read(path/'smaps_rollup').splitlines():
+            if line.startswith('Pss:'):
+                processes.append((int(line.split()[1]), path.name, name))
+                break
+    if processes:
+        print('\nOmat prosessit muistinkäytön mukaan (PSS, enintään 5)')
+        for kib, pid, name in sorted(processes, reverse=True)[:5]:
+            print(f'{kib/1024:6.0f} MiB   {pid:>7}   {name}')
+
 def main(args):
+    if args == ['--memory']:
+        report([sample()], 0)
+        memory_users()
+        return
     if len(args) > 1 or (args and (not args[0].isascii() or not args[0].isdigit()
                                    or len(args[0]) > 3 or not 1 <= int(args[0]) <= 600)):
         sys.exit('Käyttö   fastos perf [1–600 sekuntia]')

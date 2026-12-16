@@ -4,7 +4,7 @@ import statistics
 from pathlib import Path
 
 rows = [line.split() for line in Path(sys.argv[1]).read_text().splitlines()]
-print("### QEMU UEFI · 2 vCPU · 5120 MiB · Plasma")
+print("### QEMU UEFI · 2 vCPU · 8192 MiB · Plasma")
 print("\n| Build | ISO bytes | Boots (s) | Median (s) |")
 print("| --- | ---: | --- | ---: |")
 for label in ('previous', 'current'):

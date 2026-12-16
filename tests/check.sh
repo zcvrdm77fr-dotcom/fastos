@@ -52,6 +52,7 @@ fi
 grep -qx 'renice=4' "$root/etc/skel/.config/gamemode.ini"
 grep -qx 'Indexing-Enabled=false' "$root/etc/skel/.config/baloofilerc"
 bash tests/gaming.sh
+bash tests/memory.sh
 for pkg in linux plasma-desktop pipewire-pulse sddm networkmanager zram-generator; do
     grep -qx "$pkg" "$profile/packages.x86_64"
 done
@@ -62,6 +63,8 @@ root=Path(sys.argv[1])
 with tarfile.open(root/'usr/share/fastos/desktop.tar') as desktop:
     names=desktop.getnames()
     assert './usr/local/bin/fastos-center' in names
+    for entry in ['etc/xdg/plasma-workspace/env/fastos-memory.sh','usr/share/wallpapers/FastOS/aurora-hd.png']:
+        assert './'+entry in names and (root/entry).is_file()
     assert not any('sudoers' in n or 'sddm.conf' in n or 'fastos-live' in n or '__pycache__' in n for n in names)
 presets=list((root/'etc/skel/.config/easyeffects/output').glob('*.json'))
 assert len(presets)==8
